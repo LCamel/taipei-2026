@@ -1,6 +1,8 @@
 import { ElectionMap, type Area, type Collection } from './map'
 import './style.css'
 
+declare const __MAP_DATA_SIZE__: number
+
 type Report = {
   data_status: 'missing' | 'rejected' | 'verified'
   geography: { neighborhoods: number }
@@ -28,10 +30,46 @@ const notice = get('map-notice')
 const selectDistrict = get<HTMLSelectElement>('district')
 const height = get<HTMLInputElement>('height')
 
-async function fetchData<T>(name: string): Promise<T> {
-  const response = await fetch(`${import.meta.env.BASE_URL}${name}`)
-  if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`)
-  return response.json() as Promise<T>
+async function loadMapData() {
+  const total = __MAP_DATA_SIZE__
+  const controller = new AbortController()
+  let received = 0
+  let displayed = -1
+
+  function updateProgress(bytes: number) {
+    if (!total || controller.signal.aborted) return
+    received += bytes
+    const percentage = Math.min(100, Math.floor(received / total * 100))
+    if (percentage === displayed) return
+    displayed = percentage
+    notice.textContent = `載入地圖 ${percentage}%`
+  }
+
+  async function fetchData<T>(name: string): Promise<T> {
+    const response = await fetch(`${import.meta.env.BASE_URL}${name}`, { signal: controller.signal })
+    if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`)
+    if (!total || !response.body) return response.json() as Promise<T>
+
+    const body = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, stream) {
+        updateProgress(chunk.byteLength)
+        stream.enqueue(chunk)
+      },
+    }))
+    return new Response(body).json() as Promise<T>
+  }
+
+  updateProgress(0)
+  try {
+    return await Promise.all([
+      fetchData<Collection<Area>>('neighborhoods.geojson'),
+      fetchData<Collection<Pick<Area, 'district'>>>('districts.geojson'),
+      fetchData<Report>('validation.json'),
+    ])
+  } catch (error) {
+    controller.abort()
+    throw error
+  }
 }
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text: string) {
@@ -143,11 +181,10 @@ function enableFullscreen() {
 }
 
 async function initialize() {
-  const [neighborhoods, districts, report] = await Promise.all([
-    fetchData<Collection<Area>>('neighborhoods.geojson'),
-    fetchData<Collection<Pick<Area, 'district'>>>('districts.geojson'),
-    fetchData<Report>('validation.json'),
-  ])
+  const [neighborhoods, districts, report] = await loadMapData()
+  notice.textContent = '繪製地圖…'
+  // Let the browser paint the status before building the map meshes.
+  await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
   dataStatus(report)
   showCity(report)
   const limit = Math.max(10, Math.ceil(Math.max(...neighborhoods.features.map(
