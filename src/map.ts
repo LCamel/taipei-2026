@@ -8,6 +8,7 @@ type Geometry = { type: 'Polygon'; coordinates: Polygon }
   | { type: 'MultiPolygon'; coordinates: Polygon[] }
 
 export interface Area {
+  neighborhood_id: string
   district: string
   village: string
   neighborhood: string
@@ -39,6 +40,8 @@ const projection = proj4('EPSG:4326',
   '+proj=tmerc +lat_0=0 +lon_0=121 +k=0.9999 +x_0=250000 +y_0=0 +ellps=GRS80 +towgs84=0,0,0 +units=m +no_defs')
 const origin: Position = [304500, 2777000]
 const metersPerPoint = 60
+const defaultMinZoom = .25
+const neighborhoodFitZoom = 1 / 4
 const stops = {
   minus: new THREE.Color('#2576e9'),
   zero: new THREE.Color('#c4cad0'),
@@ -163,7 +166,7 @@ export class ElectionMap {
     this.camera.up.set(0, 0, 1)
     this.controls = new OrbitControls(this.camera, canvas)
     this.controls.maxPolarAngle = Math.PI * .48
-    this.controls.minZoom = .25
+    this.controls.minZoom = defaultMinZoom
     this.controls.maxZoom = 80
     this.controls.screenSpacePanning = true
     this.controls.addEventListener('change', () => this.requestRender())
@@ -279,14 +282,23 @@ export class ElectionMap {
     this.fit()
   }
 
-  fit() {
+  fit(focus: Geometry | null = null) {
+    const coordinates = polygons(focus).flatMap(polygon => rings(polygon).flat())
+    const focusPositions = coordinates.length
+      ? new THREE.Float32BufferAttribute(coordinates.flatMap(({ x, y }) => [x, y, 0]), 3)
+      : null
     const box = new THREE.Box3()
-    for (const [district, extent] of this.extent) {
-      if (!this.district || this.district === district) box.union(extent)
+    if (focusPositions) {
+      box.setFromBufferAttribute(focusPositions)
+    } else {
+      for (const [district, extent] of this.extent) {
+        if (!this.district || this.district === district) box.union(extent)
+      }
     }
     if (box.isEmpty()) return
     const center = box.getCenter(new THREE.Vector3()).setZ(0)
-    this.camera.zoom = 1
+    this.controls.minZoom = defaultMinZoom
+    this.camera.zoom = focusPositions ? neighborhoodFitZoom : 1
     const offset = this.view === '2d'
       ? new THREE.Vector3(0, -.001, 52000)
       : new THREE.Vector3(10500, -20200, 30700)
@@ -294,21 +306,34 @@ export class ElectionMap {
     this.controls.target.copy(center)
     this.controls.update()
     this.camera.updateMatrixWorld()
+    const outlines = this.districtBoundaries
+      .filter(layer => layer.parent?.visible)
+      .map(layer => layer.geometry.getAttribute('position'))
+    const fitted = this.measureOutlines(focusPositions ? [focusPositions] : outlines)
+    this.viewWidth = fitted.width
+    this.viewHeight = fitted.height
+    if (focusPositions && outlines.length) {
+      const overview = this.measureOutlines(outlines)
+      // Leave room for the full visible map even when the camera starts centered on one neighborhood.
+      this.controls.minZoom = Math.min(defaultMinZoom, fitted.width / overview.width, fitted.height / overview.height)
+    }
+    this.resize()
+    this.requestRender()
+  }
+
+  private measureOutlines(outlines: (THREE.BufferAttribute | THREE.InterleavedBufferAttribute)[]) {
     const extent = new THREE.Box3()
     const point = new THREE.Vector3()
-    for (const layer of this.districtBoundaries) {
-      if (!layer.parent?.visible) continue
-      const positions = layer.geometry.getAttribute('position')
+    for (const positions of outlines) {
       for (let index = 0; index < positions.count; index++) {
         point.fromBufferAttribute(positions, index).applyMatrix4(this.camera.matrixWorldInverse)
         extent.expandByPoint(point)
       }
     }
-    // Keep the entire district silhouette in view at the current aspect ratio.
-    this.viewWidth = 2.27 * Math.max(Math.abs(extent.min.x), Math.abs(extent.max.x))
-    this.viewHeight = 2.27 * Math.max(Math.abs(extent.min.y), Math.abs(extent.max.y))
-    this.resize()
-    this.requestRender()
+    return {
+      width: 2.27 * Math.max(Math.abs(extent.min.x), Math.abs(extent.max.x)),
+      height: 2.27 * Math.max(Math.abs(extent.min.y), Math.abs(extent.max.y)),
+    }
   }
 
   private groupFor(district: string) {

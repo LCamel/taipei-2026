@@ -29,6 +29,7 @@ const viewport = get('viewport')
 const notice = get('map-notice')
 const selectDistrict = get<HTMLSelectElement>('district')
 const height = get<HTMLInputElement>('height')
+const neighborhoodParameter = 'neighborhood'
 
 async function loadMapData() {
   const total = __MAP_DATA_SIZE__
@@ -84,8 +85,8 @@ function rows(entries: [string, string][]) {
   return list
 }
 
-function titleOf(area: Area) {
-  return `${area.district} ${area.village} ${area.neighborhood.replaceAll(',', '、')}鄰`
+function titleOf(area: Area, separator = ' ') {
+  return [area.district, area.village, `${area.neighborhood.replaceAll(',', '、')}鄰`].join(separator)
 }
 
 function leadMargin(margin: number | null) {
@@ -157,6 +158,29 @@ function showCity(report: Report) {
     node('p', '指向地圖或點選範圍以查看投開票所。'))
 }
 
+function showNeighborhood(area: Area) {
+  detailTitle.textContent = titleOf(area)
+  detailBody.replaceChildren(describe(area, true))
+}
+
+function updateNeighborhoodLink(reference: string | null) {
+  const url = new URL(window.location.href)
+  if (url.searchParams.get(neighborhoodParameter) === reference) return
+  if (reference === null) url.searchParams.delete(neighborhoodParameter)
+  else url.searchParams.set(neighborhoodParameter, reference)
+  history.replaceState(history.state, '', url)
+}
+
+function neighborhoodFromLink(neighborhoods: Collection<Area>) {
+  const value = new URL(window.location.href).searchParams.get(neighborhoodParameter)
+  if (!value) return undefined
+  const reference = value.normalize('NFKC').replace(/\s+/g, '').replace(/里第?0*(\d+)鄰$/, '里$1鄰')
+  return neighborhoods.features.find(({ properties: area }) =>
+    area.neighborhood_id === reference || titleOf(area, '') === reference ||
+    area.neighborhood.split(',').some(number => `${area.district}${area.village}${number}鄰` === reference),
+  )
+}
+
 function enableFullscreen() {
   const workspace = get('workspace')
   if (!document.fullscreenEnabled || !workspace.requestFullscreen) return
@@ -208,19 +232,14 @@ async function initialize() {
       tooltip.style.left = `${Math.max(8, Math.min(place.x + 14, maxX))}px`
       tooltip.style.top = `${Math.max(8, Math.min(place.y + 14, maxY))}px`
     }, area => {
-      detailTitle.textContent = titleOf(area)
-      detailBody.replaceChildren(describe(area, true))
+      showNeighborhood(area)
+      updateNeighborhoodLink(titleOf(area, ''))
     })
   } catch (error) {
     console.error(error)
     notice.textContent = '瀏覽器無法啟用 WebGL。仍可下載資料及驗證報告。'
     return
   }
-  map.setDistrictBoundaries(districts)
-  map.setAreas(neighborhoods, max)
-  map.fit()
-  notice.hidden = true
-
   for (const { properties } of districts.features) {
     selectDistrict.add(new Option(properties.district, properties.district))
   }
@@ -228,6 +247,7 @@ async function initialize() {
     tooltip.hidden = true
     map.setDistrict(selectDistrict.value)
     showCity(report)
+    updateNeighborhoodLink(null)
   })
   height.addEventListener('input', () => {
     get('height-value').textContent = `${height.valueAsNumber.toFixed(1)}×`
@@ -236,18 +256,27 @@ async function initialize() {
   const views = document.querySelectorAll<HTMLButtonElement>('[data-view]')
   const mapHelp = get('map-help')
   const help3d = mapHelp.textContent
-  for (const button of views) {
-    button.addEventListener('click', () => {
-      const view = button.dataset.view === '2d' ? '2d' : '3d'
-      for (const other of views) other.setAttribute('aria-pressed', String(button === other))
-      tooltip.hidden = true
-      map.setView(view)
-      height.disabled = view === '2d'
-      mapHelp.textContent = view === '2d'
-        ? '拖曳平移 · 滾輪縮放'
-        : help3d
-    })
+  function setView(view: '2d' | '3d') {
+    for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.view === view))
+    tooltip.hidden = true
+    map.setView(view)
+    height.disabled = view === '2d'
+    mapHelp.textContent = view === '2d' ? '拖曳平移 · 滾輪縮放' : help3d
   }
+  for (const button of views) {
+    button.addEventListener('click', () => setView(button.dataset.view === '2d' ? '2d' : '3d'))
+  }
+
+  const linkedArea = neighborhoodFromLink(neighborhoods)
+  if (linkedArea) {
+    selectDistrict.value = ''
+    setView('2d')
+  }
+  map.setDistrictBoundaries(districts)
+  map.setAreas(neighborhoods, max)
+  map.fit(linkedArea?.geometry)
+  if (linkedArea) showNeighborhood(linkedArea.properties)
+  notice.hidden = true
   get('reset').addEventListener('click', () => map.fit())
   enableFullscreen()
 }
