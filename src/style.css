@@ -134,7 +134,8 @@ input { accent-color: var(--accent); }
 .details dl, .tooltip dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1rem; margin: .55rem 0 0; font-size: .87rem; }
 .details dd, .tooltip dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .details dt, .tooltip dt { color: var(--muted); }
-.downloads a { color: var(--accent); margin-right: .7rem; text-underline-offset: .2em; white-space: nowrap; }
+.details a, .downloads a { color: var(--accent); text-underline-offset: .2em; }
+.downloads a { margin-right: .7rem; white-space: nowrap; }
 .tooltip {
   position: absolute;
   z-index: 2;

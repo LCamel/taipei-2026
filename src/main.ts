@@ -70,6 +70,17 @@ function describe(area: Area, expanded: boolean) {
   if (area.status === 'unmatched') content.append(node('p', '投開票所配對資料不足。'))
   if (area.status === 'split') content.append(node('p', '此圖形涉及多個投開票所。'))
   if (area.status === 'zero_valid') content.append(node('p', '本所有效票為 0，無法計算得票率。'))
+  if (area.station_id === '0929' && area.chiang_votes === 0) {
+    const note = node('p', '0929 所票數有疑義。中央社報導，有民眾出示現場計票照片，稱蔣萬安得 353 票。11 月 30 日查核時尚未見官方更正。')
+    if (expanded) {
+      const source = node('a', '中央社報導')
+      source.href = 'https://www.cna.com.tw/news/aloc/202611300090.aspx'
+      source.target = '_blank'
+      source.rel = 'noopener'
+      note.append(' ', source)
+    }
+    content.append(note)
+  }
   if (area.valid_votes !== null) {
     content.append(rows([
       ['沈伯洋', `${votes(area.shen_votes)} 票 · ${rate(area.shen_pct)}`],
