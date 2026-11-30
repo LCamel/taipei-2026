@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="探索 2026 年臺北市長選舉的投開票所及里鄰範圍。">
+    <meta name="theme-color" content="#101b29">
+    <title>2026 臺北市長選舉地圖</title>
+  </head>
+  <body>
+    <header class="masthead">
+      <h1><time datetime="2026-11-28">2026.11.28</time>　臺北市第 9 屆市長選舉 <span id="data-state" role="status">(載入資料驗證報告…)</span></h1>
+    </header>
+    <main class="workspace" id="workspace">
+      <section class="map-panel" aria-label="互動地圖">
+        <div id="viewport" aria-label="臺北市里鄰地圖" aria-describedby="map-help"></div>
+        <p id="map-notice" role="status">載入地圖…</p>
+        <div class="map-toolbar">
+          <p class="map-help" id="map-help">拖曳旋轉 · 滾輪縮放 · Shift ＋ 拖曳平移（或右鍵拖曳）</p>
+          <div class="map-actions">
+            <button id="fullscreen" class="map-button" type="button" hidden>全螢幕</button>
+            <button id="reset" class="map-button" type="button">重設視角</button>
+            <div class="orientation" aria-hidden="true"><b id="north">↑</b><span>北</span></div>
+          </div>
+        </div>
+        <div id="tooltip" class="tooltip" hidden></div>
+      </section>
+      <aside class="sidebar" aria-label="地圖設定與選舉資料">
+        <section class="controls">
+          <h2>地圖視圖</h2>
+          <div class="segmented" aria-label="視角">
+            <button type="button" data-view="3d" aria-pressed="true">3D 立體</button>
+            <button type="button" data-view="2d" aria-pressed="false">2D 俯視</button>
+          </div>
+          <label class="control" for="district">行政區</label>
+          <select id="district"><option value="">全臺北市</option></select>
+          <label for="height" class="control height-label">高度倍率（差距大小） <output id="height-value" for="height">1.0×</output></label>
+          <input id="height" type="range" min="0" max="2" step="0.1" value="1">
+        </section>
+        <section class="legend">
+          <h2>得票率差（百分點）</h2>
+          <div class="gradient" aria-hidden="true"></div>
+          <div class="legend-ticks"><span id="legend-left">100</span><span>0</span><span id="legend-right">100</span></div>
+          <div class="legend-candidates"><span>蔣萬安領先</span><span>沈伯洋領先</span></div>
+          <p class="no-data"><span aria-hidden="true"></span>無可顯示的得票率差</p>
+        </section>
+        <section class="details" aria-label="目前選取地區">
+          <h2 id="detail-title">投開票所資訊</h2>
+          <div id="detail-body" aria-live="polite"><p>指向地圖或點選範圍以查看明細。</p></div>
+        </section>
+        <section class="downloads" aria-label="資料下載">
+          <h2>資料與驗證</h2>
+          <p><a href="./validation.json" target="_blank" rel="noopener">驗證報告</a><a href="./neighborhoods.csv" download>各鄰 CSV</a><a href="./neighborhoods.geojson" download>GeoJSON</a></p>
+          <p><a href="https://github.com/LCamel/taipei-election-3d" target="_blank" rel="noopener">GitHub 專案</a></p>
+          <p>各鄰依一般選舉人分配繪製，票數屬於投開票所。</p>
+        </section>
+      </aside>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

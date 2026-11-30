@@ -1,0 +1,211 @@
+import { ElectionMap, type Area, type Collection } from './map'
+import './style.css'
+
+type Report = {
+  data_status: 'missing' | 'rejected' | 'verified'
+  geography: { neighborhoods: number }
+  mapping: { matched_neighborhoods: number }
+  results: {
+    candidate_totals: { name: string; official_votes: number }[]
+  }
+  official_city_valid_votes: number
+}
+
+function get<T extends HTMLElement>(id: string): T {
+  const result = document.getElementById(id)
+  if (!result) throw new Error(`Missing element ${id}`)
+  return result as T
+}
+
+const nf = new Intl.NumberFormat('zh-TW')
+const rate = (value: number | null) => value === null ? '—' : `${value.toFixed(2)}%`
+const votes = (value: number | null) => value === null ? '—' : nf.format(value)
+const tooltip = get('tooltip')
+const detailTitle = get('detail-title')
+const detailBody = get('detail-body')
+const viewport = get('viewport')
+const notice = get('map-notice')
+const selectDistrict = get<HTMLSelectElement>('district')
+const height = get<HTMLInputElement>('height')
+
+async function fetchData<T>(name: string): Promise<T> {
+  const response = await fetch(`${import.meta.env.BASE_URL}${name}`)
+  if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`)
+  return response.json() as Promise<T>
+}
+
+function node<K extends keyof HTMLElementTagNameMap>(tag: K, text: string) {
+  const element = document.createElement(tag)
+  element.textContent = text
+  return element
+}
+
+function rows(entries: [string, string][]) {
+  const list = document.createElement('dl')
+  for (const [label, value] of entries) list.append(node('dt', label), node('dd', value))
+  return list
+}
+
+function titleOf(area: Area) {
+  return `${area.district} ${area.village} ${area.neighborhood.replaceAll(',', '、')}鄰`
+}
+
+function leadMargin(margin: number | null) {
+  if (margin === null) return '—'
+  if (margin === 0) return '平手 · 0.00'
+  const leader = margin < 0 ? '蔣萬安' : '沈伯洋'
+  return `${leader}領先 ${Math.abs(margin).toFixed(2)}`
+}
+
+function describe(area: Area, expanded: boolean) {
+  const content = document.createDocumentFragment()
+  if (area.status === 'no_residents') {
+    content.append(node('p', area.status_reason ?? '選舉期間無住戶。'))
+    return content
+  }
+  const stationId = area.station_id ? `第 ${area.station_id} 所` : area.station_candidates?.replaceAll('|', '、')
+  if (stationId || area.station_name) content.append(node('p', [stationId, area.station_name].filter(Boolean).join('　')))
+  if (expanded && area.station_address) content.append(node('p', area.station_address))
+  if (area.status === 'missing_votes') content.append(node('p', '逐所開票明細待取得。'))
+  if (area.status === 'unmatched') content.append(node('p', '投開票所配對資料不足。'))
+  if (area.status === 'split') content.append(node('p', '此圖形涉及多個投開票所。'))
+  if (area.status === 'zero_valid') content.append(node('p', '本所有效票為 0，無法計算得票率。'))
+  if (area.valid_votes !== null) {
+    content.append(rows([
+      ['沈伯洋', `${votes(area.shen_votes)} 票 · ${rate(area.shen_pct)}`],
+      ['蔣萬安', `${votes(area.chiang_votes)} 票 · ${rate(area.chiang_pct)}`],
+      ['有效票', votes(area.valid_votes)],
+      ['差距（百分點）', leadMargin(area.margin_pp)],
+    ]))
+    content.append(node('p', '資料層級 · 投開票所'))
+  }
+  if (expanded && area.alternate_indigenous_stations) {
+    const ids = area.alternate_indigenous_stations.replaceAll('|', '、')
+    content.append(node('p', `另有原住民投票所 ${ids}，詳見驗證報告。`))
+  }
+  return content
+}
+
+function dataStatus(report: Report) {
+  const coverage = `投開票所配對 ${nf.format(report.mapping.matched_neighborhoods)} / ${nf.format(report.geography.neighborhoods)} 鄰`
+  const warning = {
+    missing: '逐所得票明細待取得',
+    rejected: '逐所得票明細未通過驗證',
+    verified: null,
+  }[report.data_status]
+  get('data-state').textContent = `(${coverage}${warning ? ` · ${warning}` : ''})`
+}
+
+function showCity(report: Report) {
+  detailTitle.textContent = '全市官方開票'
+  const valid = report.official_city_valid_votes
+  const leading = ['沈伯洋', '蔣萬安'].map(name => {
+    const count = report.results.candidate_totals.find(item => item.name === name)?.official_votes ?? null
+    const percent = count === null || !valid ? null : count / valid * 100
+    return [name, `${votes(count)} 票 · ${rate(percent)}`] as [string, string]
+  })
+  detailBody.replaceChildren(rows([...leading, ['有效票', votes(valid)]]),
+    node('p', '指向地圖或點選範圍以查看投開票所。'))
+}
+
+function enableFullscreen() {
+  const workspace = get('workspace')
+  if (!document.fullscreenEnabled || !workspace.requestFullscreen) return
+
+  const button = get<HTMLButtonElement>('fullscreen')
+  button.hidden = false
+  document.addEventListener('fullscreenchange', () => {
+    button.textContent = document.fullscreenElement === workspace ? '退出全螢幕' : '全螢幕'
+    tooltip.hidden = true
+  })
+  button.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement === workspace) await document.exitFullscreen()
+      else await workspace.requestFullscreen()
+      notice.hidden = true
+    } catch (error) {
+      console.error(error)
+      notice.textContent = '瀏覽器無法切換全螢幕。'
+      notice.hidden = false
+    }
+  })
+}
+
+async function initialize() {
+  const [neighborhoods, districts, report] = await Promise.all([
+    fetchData<Collection<Area>>('neighborhoods.geojson'),
+    fetchData<Collection<Pick<Area, 'district'>>>('districts.geojson'),
+    fetchData<Report>('validation.json'),
+  ])
+  dataStatus(report)
+  showCity(report)
+  const limit = Math.max(10, Math.ceil(Math.max(...neighborhoods.features.map(
+    ({ properties }) => Math.abs(properties.margin_pp ?? 0),
+  )) / 10) * 10)
+  const max = report.data_status === 'verified' ? limit : 100
+  get('legend-left').textContent = nf.format(max)
+  get('legend-right').textContent = nf.format(max)
+
+  let map: ElectionMap
+  try {
+    map = new ElectionMap(viewport, get('north'), place => {
+      if (!place) {
+        tooltip.hidden = true
+        return
+      }
+      tooltip.replaceChildren(node('strong', titleOf(place.area)), describe(place.area, false))
+      tooltip.hidden = false
+      const maxX = viewport.clientWidth - tooltip.offsetWidth - 8
+      const maxY = viewport.clientHeight - tooltip.offsetHeight - 8
+      tooltip.style.left = `${Math.max(8, Math.min(place.x + 14, maxX))}px`
+      tooltip.style.top = `${Math.max(8, Math.min(place.y + 14, maxY))}px`
+    }, area => {
+      detailTitle.textContent = titleOf(area)
+      detailBody.replaceChildren(describe(area, true))
+    })
+  } catch (error) {
+    console.error(error)
+    notice.textContent = '瀏覽器無法啟用 WebGL。仍可下載資料及驗證報告。'
+    return
+  }
+  map.setDistrictBoundaries(districts)
+  map.setAreas(neighborhoods, max)
+  map.fit()
+  notice.hidden = true
+
+  for (const { properties } of districts.features) {
+    selectDistrict.add(new Option(properties.district, properties.district))
+  }
+  selectDistrict.addEventListener('change', () => {
+    tooltip.hidden = true
+    map.setDistrict(selectDistrict.value)
+    showCity(report)
+  })
+  height.addEventListener('input', () => {
+    get('height-value').textContent = `${height.valueAsNumber.toFixed(1)}×`
+    map.setHeight(height.valueAsNumber)
+  })
+  const views = document.querySelectorAll<HTMLButtonElement>('[data-view]')
+  const mapHelp = get('map-help')
+  const help3d = mapHelp.textContent
+  for (const button of views) {
+    button.addEventListener('click', () => {
+      const view = button.dataset.view === '2d' ? '2d' : '3d'
+      for (const other of views) other.setAttribute('aria-pressed', String(button === other))
+      tooltip.hidden = true
+      map.setView(view)
+      height.disabled = view === '2d'
+      mapHelp.textContent = view === '2d'
+        ? '拖曳平移 · 滾輪縮放'
+        : help3d
+    })
+  }
+  get('reset').addEventListener('click', () => map.fit())
+  enableFullscreen()
+}
+
+initialize().catch(error => {
+  console.error(error)
+  notice.textContent = '地圖或驗證報告載入失敗。'
+  get('data-state').textContent = '(資料載入失敗)'
+})

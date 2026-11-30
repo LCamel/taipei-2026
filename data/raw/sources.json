@@ -1,0 +1,81 @@
+[
+  {
+    "file": "boundaries.zip",
+    "description": "臺北市鄰界 Shapefile，提供各鄰的地理圖形及行政區、里與鄰號。",
+    "publisher": "臺北市政府民政局",
+    "page": "https://data.gov.tw/dataset/121424",
+    "url": "https://data.taipei/api/dataset/6d864ede-c482-4f33-bb89-5be19dc772e1/resource/84e357c9-6157-45e7-aaa2-4fb1e3318644/download",
+    "version": "SHP ZIP 內檔案時間 2026-09-21；詮釋資料更新 2026-10-13",
+    "checked_on": "2026-11-29",
+    "sha256": "016226cba08080af72bae83bc204448da54dbd9f0dcd292c908de544271ab828",
+    "downloaded_on": "2026-11-29"
+  },
+  {
+    "file": "stations.pdf",
+    "description": "8 月 31 日原始投開票所設置表，記錄各所編號、名稱、地址及服務里鄰。",
+    "publisher": "臺北市選舉委員會",
+    "page": "https://web.cec.gov.tw/mect/article/64337",
+    "url": "https://web.cec.gov.tw/api/file/928007a0-606a-472d-94e7-407c26e93f4c.pdf",
+    "version": "115.08.31 設置表附件",
+    "checked_on": "2026-11-29",
+    "sha256": "b70436e036626535d59bf241bc888f1a6de848a81fabc6903f7105e782667a4c",
+    "downloaded_on": "2026-11-29"
+  },
+  {
+    "file": "correction-oct.pdf",
+    "description": "10 月 7 日設置更正公告，用於更新北投、信義和中正區公告所列投開票所資料。",
+    "publisher": "臺北市選舉委員會",
+    "page": "https://web.cec.gov.tw/mect/article/65042",
+    "url": "https://web.cec.gov.tw/api/file/0c1bb16c-bff1-43ab-9879-1dc06b5fcf82.pdf",
+    "version": "115.10.07 更正附件",
+    "checked_on": "2026-11-29",
+    "sha256": "20a6e50789f3d83cf7a3df39bb76d9f0a9f010d15067c8a817c95babc41f397c",
+    "downloaded_on": "2026-11-29"
+  },
+  {
+    "file": "correction-nov.pdf",
+    "description": "11 月 2 日設置更正公告，用於更新北投、士林和文山區公告所列投開票所資料。",
+    "publisher": "臺北市選舉委員會",
+    "page": "https://web.cec.gov.tw/mect/article/65500",
+    "url": "https://web.cec.gov.tw/api/file/9bf1bfa9-7f72-4c74-bd82-da49a8b2d794.pdf",
+    "version": "115.11.02 北市選一字第11531501901號，更正附件",
+    "checked_on": "2026-11-29",
+    "downloaded_on": "2026-11-29",
+    "sha256": "74f84ada9786109b63bb522e020caac1a2c91b276736c2db84b05e232a2c9ee2"
+  },
+  {
+    "file": "correction-indigenous.pdf",
+    "description": "11 月 11 日原住民投開票所更正公告，用於更新原住民選舉人的分配，以及公告所列的所名和地址。",
+    "publisher": "臺北市選舉委員會",
+    "page": "https://web.cec.gov.tw/mect/article/65747",
+    "url": "https://web.cec.gov.tw/api/file/ce11a7bc-9795-4e72-a299-5ed970f4643b.pdf",
+    "version": "115.11.11 原住民設置地點更正附件",
+    "checked_on": "2026-11-29",
+    "sha256": "ba168a2d79cdb165ade49f8ce2dc153bd1209c110d64cf291674da26073b7f9b",
+    "downloaded_on": "2026-11-29"
+  },
+  {
+    "file": "city-results.html",
+    "description": "中選會臺北市長全市開票總表快照，用於核對六位候選人的全市票數加總。",
+    "publisher": "中央選舉委員會",
+    "page": "https://vote.cec.gov.tw/2026-local/zh-TW/indexP.html?cr=0",
+    "url": "https://vote.cec.gov.tw/2026-local/zh-TW/TC/63000000000000000.html",
+    "version": "11/29 00:21（臺灣時間），1,790/1,790 所",
+    "checked_on": "2026-11-29",
+    "sha256": "98badcac892c5d1f582441296c8df939c8f54b24c2bb64a57be05595a2550ac8",
+    "downloaded_on": "2026-11-29"
+  },
+  {
+    "file": "cec-all.zip",
+    "description": "中選會全國開票 ZIP，其中的臺北市長試算表提供 1,790 所候選人票數、有效票及 12 區小計。",
+    "role": "official_cec_bulk_results",
+    "publisher": "中央選舉委員會",
+    "page": "https://vote.cec.gov.tw/home/zh-TW/",
+    "url": "https://vote.cec.gov.tw/home/assets/all.zip",
+    "archive_member": "全國投開票所一覽表/計票/63000臺北市/縣表3-1-63000(臺北市)-115年臺北市縣市長選舉候選人在各投開票所得票數一覽表.xls",
+    "version": "115 年臺北市長縣表 3-1，ZIP 內檔案時間 2026-11-28 22:22:50，1,790 所",
+    "checked_on": "2026-11-29",
+    "downloaded_on": "2026-11-29",
+    "sha256": "29286e1b43c05b9e9108868ebc34e3b62097d76b38e32d99cde5b185b516ec3d"
+  }
+]
