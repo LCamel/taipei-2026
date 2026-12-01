@@ -255,9 +255,11 @@ async function initialize() {
     get('height-value').textContent = `${height.valueAsNumber.toFixed(1)}×`
     map.setHeight(height.valueAsNumber)
   })
-  const views = document.querySelectorAll<HTMLButtonElement>('[data-view]')
+  const viewToggle = get<HTMLButtonElement>('view-toggle')
   const dragMode = get<HTMLButtonElement>('drag-mode')
   let trackpadMode = true
+  let currentView: '2d' | '3d' = '3d'
+  let mouseInputActive = navigator.maxTouchPoints === 0
 
   function updateDragMode() {
     map.setTrackpadMode(trackpadMode)
@@ -269,20 +271,36 @@ async function initialize() {
     dragMode.setAttribute('aria-label', `${label}。${description}`)
   }
 
+  function updateDragModeVisibility() {
+    dragMode.hidden = currentView === '2d' || !mouseInputActive
+  }
+
+  function updatePointerInput(event: PointerEvent) {
+    if (!event.pointerType) return
+    const isMouse = event.pointerType === 'mouse'
+    if (mouseInputActive === isMouse) return
+    mouseInputActive = isMouse
+    updateDragModeVisibility()
+  }
+
   function setView(view: '2d' | '3d') {
-    for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.view === view))
+    currentView = view
+    const is2d = view === '2d'
+    const label = is2d ? '3D' : '2D'
+    viewToggle.textContent = label
+    viewToggle.setAttribute('aria-label', `切換為 ${label}`)
     tooltip.hidden = true
     map.setView(view)
-    height.disabled = view === '2d'
-    dragMode.hidden = view === '2d'
+    height.disabled = is2d
+    updateDragModeVisibility()
   }
-  for (const button of views) {
-    button.addEventListener('click', () => setView(button.dataset.view === '2d' ? '2d' : '3d'))
-  }
+  viewToggle.addEventListener('click', () => setView(currentView === '3d' ? '2d' : '3d'))
   dragMode.addEventListener('click', () => {
     trackpadMode = !trackpadMode
     updateDragMode()
   })
+  document.addEventListener('pointermove', updatePointerInput, { passive: true })
+  document.addEventListener('pointerdown', updatePointerInput, { passive: true })
   updateDragMode()
 
   const linkedArea = neighborhoodFromLink(neighborhoods)
@@ -293,6 +311,7 @@ async function initialize() {
   map.fit(linkedArea?.geometry)
   if (linkedArea) showNeighborhood(linkedArea.properties)
   notice.hidden = true
+  viewToggle.hidden = false
   get('reset').addEventListener('click', () => map.fit())
   enableFullscreen()
 }
