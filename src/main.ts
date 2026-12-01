@@ -188,7 +188,9 @@ function enableFullscreen() {
   const button = get<HTMLButtonElement>('fullscreen')
   button.hidden = false
   document.addEventListener('fullscreenchange', () => {
-    button.textContent = document.fullscreenElement === workspace ? '退出全螢幕' : '全螢幕'
+    const label = document.fullscreenElement === workspace ? '退出全螢幕' : '全螢幕'
+    button.setAttribute('aria-label', label)
+    button.dataset.tooltip = label
     tooltip.hidden = true
   })
   button.addEventListener('click', async () => {
@@ -254,24 +256,38 @@ async function initialize() {
     map.setHeight(height.valueAsNumber)
   })
   const views = document.querySelectorAll<HTMLButtonElement>('[data-view]')
-  const mapHelp = get('map-help')
-  const help3d = mapHelp.textContent
+  const dragMode = get<HTMLButtonElement>('drag-mode')
+  let trackpadMode = true
+
+  function updateDragMode() {
+    map.setTrackpadMode(trackpadMode)
+    const label = trackpadMode ? '轉/移' : '移/轉'
+    const buttons = trackpadMode ? '左鍵旋轉、右鍵平移' : '左鍵平移、右鍵旋轉'
+    const description = `3D ${buttons}。點選切換。`
+    dragMode.textContent = label
+    dragMode.dataset.tooltip = description
+    dragMode.setAttribute('aria-label', `${label}。${description}`)
+  }
+
   function setView(view: '2d' | '3d') {
     for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.view === view))
     tooltip.hidden = true
     map.setView(view)
     height.disabled = view === '2d'
-    mapHelp.textContent = view === '2d' ? '拖曳平移 · 滾輪縮放' : help3d
+    dragMode.hidden = view === '2d'
   }
   for (const button of views) {
     button.addEventListener('click', () => setView(button.dataset.view === '2d' ? '2d' : '3d'))
   }
+  dragMode.addEventListener('click', () => {
+    trackpadMode = !trackpadMode
+    updateDragMode()
+  })
+  updateDragMode()
 
   const linkedArea = neighborhoodFromLink(neighborhoods)
-  if (linkedArea) {
-    selectDistrict.value = ''
-    setView('2d')
-  }
+  if (linkedArea) selectDistrict.value = ''
+  setView(linkedArea ? '2d' : '3d')
   map.setDistrictBoundaries(districts)
   map.setAreas(neighborhoods, max)
   map.fit(linkedArea?.geometry)

@@ -67,14 +67,13 @@ h2 { font-size: 1rem; font-weight: 700; letter-spacing: .04em; }
   inset: 1rem 1rem auto;
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: .75rem;
+  gap: .5rem;
   pointer-events: none;
 }
 .map-actions {
   display: flex;
   align-items: flex-start;
-  flex-shrink: 0;
+  margin-inline-start: auto;
   gap: .5rem;
 }
 .orientation {
@@ -96,14 +95,38 @@ h2 { font-size: 1rem; font-weight: 700; letter-spacing: .04em; }
   pointer-events: auto;
   white-space: nowrap;
 }
-.map-help {
-  min-width: 0;
-  padding: .35rem .65rem;
-  background: #101b29dc;
-  border-radius: .35rem;
-  color: var(--muted);
-  font-size: .82rem;
+.map-icon-button { width: 2.45rem; height: 2.45rem; padding: 0; }
+.map-icon-button:not([hidden]) { display: grid; place-items: center; }
+.map-icon-button svg { width: 1.2rem; height: 1.2rem; }
+.map-button[data-tooltip] { position: relative; }
+.map-button[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + .35rem);
+  left: 0;
+  width: max-content;
+  max-width: min(16rem, calc(100vw - 4rem));
+  padding: .38rem .58rem;
+  border: 1px solid #52708b;
+  border-radius: .4rem;
+  background: #102035f5;
+  box-shadow: 0 8px 24px #0006;
+  font-size: .8rem;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+  visibility: hidden;
 }
+.map-button[data-tooltip]:focus-visible::after { visibility: visible; }
+@media (hover: hover) {
+  .map-button[data-tooltip]:hover::after { visibility: visible; }
+}
+#reset::after { left: auto; right: 0; }
+#fullscreen { position: absolute; right: 1rem; bottom: 1rem; }
+#fullscreen::after { inset: auto 0 calc(100% + .35rem) auto; }
+.fullscreen-exit-icon, .workspace:fullscreen .fullscreen-enter-icon { display: none; }
+.workspace:fullscreen .fullscreen-exit-icon { display: inline; }
 .sidebar { background: #142233; }
 .sidebar section { padding: 1rem 1.15rem; border-bottom: 1px solid var(--line); }
 .sidebar section:last-child { border-bottom: 0; }
@@ -173,5 +196,6 @@ input { accent-color: var(--accent); }
 }
 @media (max-width: 450px) {
   .sidebar { grid-template-columns: 1fr; }
-  .map-help { font-size: .75rem; }
+  .map-toolbar .map-button:not(.map-icon-button) { font-size: .75rem; padding: .42rem .5rem; }
+  .orientation { width: 1.85rem; }
 }

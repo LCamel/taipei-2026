@@ -13,16 +13,25 @@
     </header>
     <main class="workspace" id="workspace">
       <section class="map-panel" aria-label="互動地圖">
-        <div id="viewport" aria-label="臺北市里鄰地圖" aria-describedby="map-help"></div>
+        <div id="viewport" aria-label="臺北市里鄰地圖"></div>
         <p id="map-notice" role="status">載入地圖…</p>
         <div class="map-toolbar">
-          <p class="map-help" id="map-help">拖曳旋轉 · 滾輪縮放 · Shift ＋ 拖曳平移（或右鍵拖曳）</p>
+          <button id="drag-mode" class="map-button" type="button" hidden>轉/移</button>
           <div class="map-actions">
-            <button id="fullscreen" class="map-button" type="button" hidden>全螢幕</button>
-            <button id="reset" class="map-button" type="button">重設視角</button>
+            <button id="reset" class="map-button map-icon-button" type="button" aria-label="重設視角" data-tooltip="重設視角">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 1 2.64 6.36M3 6v6h6" />
+              </svg>
+            </button>
             <div class="orientation" aria-hidden="true"><b id="north">↑</b><span>北</span></div>
           </div>
         </div>
+        <button id="fullscreen" class="map-button map-icon-button" type="button" aria-label="全螢幕" data-tooltip="全螢幕" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path class="fullscreen-enter-icon" d="M8 3H3v5m13-5h5v5m0 8v5h-5M3 16v5h5" />
+            <path class="fullscreen-exit-icon" d="M3 8h5V3m13 5h-5V3m0 18v-5h5M8 21v-5H3" />
+          </svg>
+        </button>
         <div id="tooltip" class="tooltip" hidden></div>
       </section>
       <aside class="sidebar" aria-label="地圖設定與選舉資料">

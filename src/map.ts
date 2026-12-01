@@ -42,6 +42,8 @@ const origin: Position = [304500, 2777000]
 const metersPerPoint = 60
 const defaultMinZoom = .25
 const neighborhoodFitZoom = 1 / 4
+const touchRotationThreshold = THREE.MathUtils.degToRad(7)
+const minimumTouchSpan = 24
 const stops = {
   minus: new THREE.Color('#2576e9'),
   zero: new THREE.Color('#c4cad0'),
@@ -134,6 +136,17 @@ function line(positions: number[], color: number, opacity: number) {
   return new THREE.LineSegments(geometry, material)
 }
 
+function touchAngle(touches: TouchList) {
+  if (touches.length !== 2) return null
+  const first = touches[0]
+  const second = touches[1]
+  const dx = second.clientX - first.clientX
+  const dy = second.clientY - first.clientY
+  if (Math.hypot(dx, dy) < minimumTouchSpan) return null
+  const direction = first.identifier < second.identifier ? 1 : -1
+  return Math.atan2(dy * direction, dx * direction)
+}
+
 export class ElectionMap {
   private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 500000)
   private readonly scene = new THREE.Scene()
@@ -147,6 +160,7 @@ export class ElectionMap {
   private readonly extent = new Map<string, THREE.Box3>()
   private readonly raycaster = new THREE.Raycaster()
   private view: View = '3d'
+  private trackpadMode = false
   private district = ''
   private height = 1
   private frame = 0
@@ -169,18 +183,34 @@ export class ElectionMap {
     this.controls.minZoom = defaultMinZoom
     this.controls.maxZoom = 80
     this.controls.screenSpacePanning = true
+    this.updateMouseDrag()
     this.controls.addEventListener('change', () => this.requestRender())
     this.scene.add(this.surfaces)
 
-    let start: Position | null = null
+    this.bindTouchRotation(canvas)
+    let start: { id: number; position: Position } | null = null
     let hoverFrame = 0
+    canvas.addEventListener('wheel', event => {
+      // Trackpad pinches arrive as Ctrl+wheel and use OrbitControls' zoom handling.
+      if (this.view === '2d' || !this.trackpadMode || event.ctrlKey) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      cancelAnimationFrame(hoverFrame)
+      hover(null)
+      const mode = event.deltaMode
+      const xUnit = mode === WheelEvent.DOM_DELTA_LINE ? 16 : mode === WheelEvent.DOM_DELTA_PAGE ? viewport.clientWidth : 1
+      const yUnit = mode === WheelEvent.DOM_DELTA_LINE ? 16 : mode === WheelEvent.DOM_DELTA_PAGE ? viewport.clientHeight : 1
+      this.controls.pan(-event.deltaX * xUnit, -event.deltaY * yUnit)
+    }, { capture: true, passive: false })
     canvas.addEventListener('pointerdown', event => {
-      start = [event.clientX, event.clientY]
+      start = event.isPrimary && event.button === 0
+        ? { id: event.pointerId, position: [event.clientX, event.clientY] }
+        : null
       hover(null)
     })
     canvas.addEventListener('pointerup', event => {
-      if (start && event.button === 0 &&
-          Math.hypot(event.clientX - start[0], event.clientY - start[1]) < 5) {
+      if (start?.id === event.pointerId && event.button === 0 &&
+          Math.hypot(event.clientX - start.position[0], event.clientY - start.position[1]) < 5) {
         const place = this.pick(event)
         if (place) select(place.area)
       }
@@ -200,6 +230,36 @@ export class ElectionMap {
       this.resize()
       this.requestRender()
     }).observe(viewport)
+  }
+
+  private bindTouchRotation(canvas: HTMLCanvasElement) {
+    let previousAngle: number | null = null
+    let rotating = false
+
+    const reset = (event: TouchEvent) => {
+      previousAngle = this.view === '3d' ? touchAngle(event.targetTouches) : null
+      rotating = false
+    }
+    for (const type of ['touchstart', 'touchend', 'touchcancel'] as const) {
+      canvas.addEventListener(type, reset, { passive: true })
+    }
+
+    canvas.addEventListener('touchmove', event => {
+      const angle = this.view === '3d' ? touchAngle(event.targetTouches) : null
+      if (angle === null || previousAngle === null) {
+        previousAngle = angle
+        rotating = false
+        return
+      }
+
+      // OrbitControls already handles the midpoint and span for pan and zoom.
+      const delta = THREE.MathUtils.euclideanModulo(angle - previousAngle + Math.PI, 2 * Math.PI) - Math.PI
+      const threshold = rotating ? 0 : touchRotationThreshold
+      if (Math.abs(delta) <= threshold) return
+      previousAngle = angle
+      rotating = true
+      this.controls.rotateLeft(Math.sign(delta) * threshold - delta)
+    }, { passive: true })
   }
 
   setDistrictBoundaries(collection: Collection<District>) {
@@ -272,13 +332,18 @@ export class ElectionMap {
     this.requestRender()
   }
 
+  setTrackpadMode(enabled: boolean) {
+    this.trackpadMode = enabled
+    this.updateMouseDrag()
+  }
+
   setView(view: View) {
     if (this.view === view) return
     this.view = view
     this.setHeight(this.height)
     this.controls.enableRotate = view === '3d'
-    this.controls.mouseButtons.LEFT = view === '2d' ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE
     this.controls.touches.ONE = view === '2d' ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE
+    this.updateMouseDrag()
     this.fit()
   }
 
@@ -354,6 +419,12 @@ export class ElectionMap {
       group.visible = !this.district || this.district === group.name
     }
     this.requestRender()
+  }
+
+  private updateMouseDrag() {
+    const canRotate = this.view === '3d'
+    this.controls.mouseButtons.LEFT = canRotate && this.trackpadMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN
+    this.controls.mouseButtons.RIGHT = canRotate && !this.trackpadMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN
   }
 
   private resize() {
