@@ -7,22 +7,31 @@ import pandas as pd
 from stations import compact
 
 
-def city_results(path):
+def read_summary(path, district=None):
     html = path.read_text(encoding="utf-8")
+    scope = f"臺北市 直轄市長選舉 {district + ' ' if district else ''}候選人得票數"
     count = re.search(r"已送投票所數/總投票所數:\s*([0-9,]+)/([0-9,]+)", html)
-    if not count or count[1] != count[2]:
-        raise ValueError("The official city report must include all stations")
+    if scope not in html or not count:
+        raise ValueError(f"Unexpected election summary: {path.name}")
+    sent, total = (int(value.replace(",", "")) for value in count.groups())
+    # The corrected CEC pages show 0 sent while retaining the published vote totals.
+    # Completeness is checked against the station directory and every candidate total.
+    if not total or sent not in (0, total):
+        raise ValueError(f"Incomplete election summary: {path.name}")
     frame = pd.read_html(StringIO(html))[0]
     frame = frame.set_index("號次").sort_index()
     if list(frame.index) != list(range(1, 7)):
-        raise ValueError("Unexpected candidate numbers in the city report")
+        raise ValueError(f"Unexpected candidate numbers in {path.name}")
     candidates = {
         str(number): {"name": row["姓名"], "votes": int(row["得票數"])}
         for number, row in frame.iterrows()
     }
     if candidates["3"]["name"] != "沈伯洋" or candidates["5"]["name"] != "蔣萬安":
-        raise ValueError("Unexpected candidate names in the city report")
-    return candidates, int(count[2].replace(",", ""))
+        raise ValueError(f"Unexpected candidate names in {path.name}")
+    votes = [candidate["votes"] for candidate in candidates.values()]
+    if min(votes) < 0 or not sum(votes):
+        raise ValueError(f"Missing or invalid vote totals in {path.name}")
+    return candidates, total
 
 
 def read_cec_workbook(path, source, stations, candidates):
@@ -79,6 +88,8 @@ def district_checks(raw, stations, vote_columns, references):
         groups.setdefault(station["district"], set()).add(sid)
     checks = []
     for district, group in sorted(groups.items()):
+        if district not in references:
+            continue
         available = raw[raw.station_id.isin(group)]
         reference = references[district]
         counts = available[vote_columns].sum().to_dict()
@@ -94,7 +105,31 @@ def district_checks(raw, stations, vote_columns, references):
     return checks
 
 
-def station_results(path, stations, candidates, count, source):
+def apply_vote_corrections(raw, stations, votes, corrections, district_references):
+    applied = []
+    for correction in corrections:
+        sid = correction["station_id"]
+        district = correction["district"]
+        before, after = correction["before"], correction["after"]
+        if stations.get(sid, {}).get("district") != district or district not in district_references:
+            raise ValueError(f"Missing district verification for vote correction at station {sid}")
+        if (not before or before.keys() != after.keys() or not before.keys() <= set(votes)
+                or min(after.values()) < 0 or sum(before.values()) != sum(after.values())):
+            raise ValueError(f"Invalid official vote correction for station {sid}")
+        match = raw.station_id.eq(sid)
+        if match.sum() != 1 or raw.loc[match, list(before)].iloc[0].to_dict() != before:
+            raise ValueError(f"Vote correction for station {sid} does not match the archived values")
+        for column, value in after.items():
+            raw.loc[match, column] = value
+        applied.append({
+            "station_id": sid, "district": district, "before": before, "after": after,
+            "archive_row": int(raw.loc[match, "station_result_row"].iloc[0]),
+            "source_file": correction["file"], "source_url": correction["page"],
+        })
+    return applied
+
+
+def station_results(path, stations, candidates, count, source, corrections, district_references):
     votes = [f"votes_{number}" for number in candidates]
     columns = ["station_id", *votes, "valid_votes"]
     empty = pd.DataFrame(columns=[*columns, "shen_votes", "chiang_votes",
@@ -103,12 +138,12 @@ def station_results(path, stations, candidates, count, source):
     totals = [{"name": c["name"], "official_votes": c["votes"], "station_votes": None,
                "matches": None} for c in candidates.values()]
     report = {"status": "missing", "station_rows": 0, "expected_station_count": count,
-              "candidate_totals": totals}
+              "candidate_totals": totals, "vote_corrections": []}
     if path is None:
         return empty, report
 
     role = source["role"]
-    district_totals = None
+    district_totals = {}
     report["valid_vote_source"] = "reported_valid_votes"
     if role == "official_cec_bulk_results":
         raw, district_totals = read_cec_workbook(path, source, stations, candidates)
@@ -135,8 +170,11 @@ def station_results(path, stations, candidates, count, source):
                   unknown_ids=unknown_ids, invalid_valid_votes=invalid_valid_votes)
     valid = not any((duplicate_ids, unknown_ids, invalid_valid_votes))
     complete = len(raw) == count and not missing_ids
-    if valid and district_totals is not None:
-        checks = district_checks(raw, stations, votes, district_totals)
+    references = {**district_totals, **district_references}
+    if valid and corrections:
+        report["vote_corrections"] = apply_vote_corrections(raw, stations, votes, corrections, district_references)
+    if valid and references:
+        checks = district_checks(raw, stations, votes, references)
         report["district_checks"] = checks
         valid = not any(check["has_conflict"] for check in checks)
     if valid:

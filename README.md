@@ -4,7 +4,7 @@
 
 ## 原始資料
 
-原始資料清單記錄七份檔案的用途、發布機關、版本、查核與下載日期。`page` 是官方來源頁，`url` 是原始檔下載網址。 [來源清單](data/raw/sources.json)
+原始資料清單記錄各檔案的用途、發布機關、版本、查核與下載日期。`page` 是官方來源頁，`url` 是原始檔下載網址。 [來源清單](data/raw/sources.json)
 
 | 原始檔 | 用途 |
 | --- | --- |
@@ -13,8 +13,10 @@
 | [correction-oct.pdf](data/raw/correction-oct.pdf) | 10 月 7 日更正附件，列出北投、信義和中正區共 16 所。其中 5 所的一般選舉人服務範圍欄位有差異。 |
 | [correction-nov.pdf](data/raw/correction-nov.pdf) | 11 月 2 日更正附件，列出北投、士林和文山區共 46 所。其中北投區 0172、0173 所的範圍由「全里」改為明列第 1–10 鄰。 |
 | [correction-indigenous.pdf](data/raw/correction-indigenous.pdf) | 11 月 11 日更正附件，列出 456 所，用於更新原住民選舉人的分配，以及公告所列的所名和地址。 |
-| [cec-all.zip](data/raw/cec-all.zip) | 中選會全國開票 ZIP。程式依清單中的 `role` 選用此檔，透過 `archive_member` 讀取臺北市長縣表 3-1，取得 1,790 所的票數及各區小計。 |
-| [city-results.html](data/raw/city-results.html) | 中選會臺北市長全市開票總表快照，用於核對逐所明細加總後的全市票數。 |
+| [cec-all.zip](data/raw/cec-all.zip) | 中選會全國開票 ZIP。程式透過 `archive_member` 讀取更正前的臺北市長縣表 3-1，取得 1,790 所的票數及各區小計。 |
+| [correction-0929.json](data/raw/correction-0929.json) | 臺北市選委會 12 月 1 日更正新聞稿的原始 API 回應。`sources.json` 記錄適用的 ZIP SHA-256、所別及更正前後票數。 |
+| [zhongshan-results.html](data/raw/zhongshan-results.html) | 中選會 12 月 3 日中山區開票小計，用於核對更正後的中山區票數。 |
+| [city-results.html](data/raw/city-results.html) | 中選會 12 月 3 日臺北市長全市開票總表，用於核對更正後的全市票數。 |
 
 臺北市鄰界圖適用政府資料開放授權條款第 1 版。 [臺北市鄰界圖](https://data.gov.tw/dataset/121424) · [政府資料開放授權條款](https://data.gov.tw/license)
 
@@ -27,13 +29,13 @@
 
 ## 資料現況
 
-中選會全市總表於臺灣時間 11 月 29 日 00:21 顯示 **1,790／1,790 所**全數回報，六位候選人共 1,454,408 張有效票。沈伯洋 664,586 票，蔣萬安 781,312 票。 [中選會臺北市長總表](https://vote.cec.gov.tw/2026-local/zh-TW/TC/63000000000000000.html)
+依中選會 12 月 3 日更正後的全市總表，六位候選人共 1,454,408 張有效票。沈伯洋 664,586 票，蔣萬安 781,665 票。 [中選會臺北市長總表](https://vote.cec.gov.tw/2026-local/zh-TW/TC/63000000000000000.html)
 
-### 中山區第 0929 所票數疑義
+### 中山區第 0929 所票數更正
 
-中山區康樂里第 1–6 鄰的一般選舉人分到第 0929 所（公理堂）。中選會 `all.zip` 的臺北市長試算表第 941 列列出沈伯洋 325 票、蕭文乾 353 票、蔣萬安 0 票，該所共 679 張有效票。臺灣時間 2026 年 11 月 30 日 21:03 重新下載的 ZIP 與專案封存檔逐位元組相同。 [投開票所設置表第 30 頁](data/raw/stations.pdf#page=30) · [中選會 all.zip](https://vote.cec.gov.tw/home/assets/all.zip)
+中山區康樂里第 1–6 鄰的一般選舉人分到第 0929 所（公理堂）。中央社 11 月 30 日報導現場計票紙與網站票數有出入。臺北市選委會於 12 月 1 日確認抄錄錯誤，更正為蕭文乾 0 票、蔣萬安 353 票。該所沈伯洋為 325 票，有效票共 679 張，地圖因此顯示蔣萬安領先 4.12 個百分點。 [投開票所設置表第 30 頁](data/raw/stations.pdf#page=30) · [中央社 11 月 30 日報導](https://www.cna.com.tw/news/aloc/202611300090.aspx) · [臺北市選委會更正說明](https://web.cec.gov.tw/mect/article/66470) · [中央社 12 月 1 日報導](https://www.cna.com.tw/news/aipl/202612010299.aspx)
 
-中央社 11 月 30 日報導，有民眾出示照片，稱現場計票紙上蔣萬安得 353 票。臺北市選委會表示，網站登錄與投開票報告表一致，中山區公所將向該所主任管理員了解。查核時未見官方更正。地圖使用中選會公布的票數，指向該所涵蓋的鄰時會顯示疑義說明。 [中央社報導](https://www.cna.com.tw/news/aloc/202611300090.aspx)
+12 月 3 日重新下載的 `all.zip` 與封存檔 SHA-256 相同，第 941 列仍是更正前票數。程式保留原始 ZIP，確認封存版本與該列原值後，對逐所資料套用更正。驗證報告的 `results.vote_corrections` 記錄更正前後的票數、XLS 列號與官方來源。地圖提示會標示已更正，點選明細可開啟公告。 [中選會 all.zip](https://vote.cec.gov.tw/home/assets/all.zip) · [驗證報告](data/processed/validation.json)
 
 ## 資料驗證
 
@@ -47,8 +49,8 @@
 ### 票數核對
 
 1. **逐所**。檢查 1,790 所編號完整且唯一，並與套用更正後的設置表比對編號和行政區。每所六位候選人得票數加總須等於該列的有效票數。 [投開票所設置表](https://web.cec.gov.tw/mect/article/64337) · [中選會原始 ZIP](https://vote.cec.gov.tw/home/assets/all.zip)
-2. **行政區**。各區逐所加總後，逐一比對六位候選人的票數是否符合縣表 3-1 同一份試算表內的 12 區小計。 [中選會原始 ZIP](https://vote.cec.gov.tw/home/assets/all.zip)
-3. **全市**。全市逐所加總後，逐一比對六位候選人的票數是否符合中選會另行發布的全市總表。專案保存的是臺灣時間 11 月 29 日 00:21 的全數回報版本。 [中選會臺北市長總表](https://vote.cec.gov.tw/2026-local/zh-TW/TC/63000000000000000.html)
+2. **行政區**。中山區以中選會更正後的區級小計核對，其他 11 區以縣表 3-1 的區級小計核對。 [中選會中山區小計](https://vote.cec.gov.tw/2026-local/zh-TW/TC/63000000400000000.html) · [中選會原始 ZIP](https://vote.cec.gov.tw/home/assets/all.zip)
+3. **全市**。逐一比對六位候選人的逐所加總與 12 月 3 日全市總表。更正後頁面的「已送投票所數」顯示 0，程式使用頁面的總所數，並逐一核對設置表與開票明細的所別，以確認資料完整。 [中選會臺北市長總表](https://vote.cec.gov.tw/2026-local/zh-TW/TC/63000000000000000.html)
 
 ### 配對及限制
 
@@ -72,7 +74,7 @@
 | [data/processed/validation.json](data/processed/validation.json) | 幾何、配對、更正、原住民投票分配及候選人票數逐項驗證 |
 | [data/processed/neighborhoods.csv](data/processed/neighborhoods.csv) | 鄰圖形、投開票所編號、名稱與地址、結果欄位、EPSG:3826 WKT |
 | [data/processed/neighborhoods.geojson](data/processed/neighborhoods.geojson) | 相同圖形與統計欄位，座標為 WGS84 經緯度 |
-| [data/processed/stations.csv](data/processed/stations.csv) | 一所一列，包含全部候選人票數、來源 ZIP 網址和 XLS 列號 |
+| [data/processed/stations.csv](data/processed/stations.csv) | 一所一列，包含全部候選人票數、原始 ZIP 網址和 XLS 列號。官方更正的來源另見驗證報告。 |
 | [data/processed/service-areas.geojson](data/processed/service-areas.geojson) | 按投開票所合併一般選舉人服務範圍，另保留未配到單一投開票所的圖形 |
 
 ## 重建資料及網站
@@ -91,7 +93,7 @@ npm run dev
 
 ### 匯入官方逐所開票明細
 
-預設從已封存的官方 ZIP 讀取臺北市長 XLS，可離線重建。
+預設從已封存的官方 ZIP 讀取臺北市長 XLS，套用來源清單記錄的官方票數更正，可離線重建。
 
 取得可確認來源的臺北市長逐所開票表後，將原檔及由官方原檔轉出的 UTF-8 CSV 放入 `data/raw/`。CSV 每個投開票所一列，欄位為 `station_id,votes_1,votes_2,votes_3,votes_4,votes_5,votes_6,valid_votes`。候選人欄依正式號次排列，保留原表的有效票欄。
 

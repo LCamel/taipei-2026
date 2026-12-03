@@ -173365,14 +173365,14 @@
       },
       {
         "name": "蕭文乾",
-        "official_votes": 2017,
-        "station_votes": 2017,
+        "official_votes": 1664,
+        "station_votes": 1664,
         "matches": true
       },
       {
         "name": "蔣萬安",
-        "official_votes": 781312,
-        "station_votes": 781312,
+        "official_votes": 781665,
+        "station_votes": 781665,
         "matches": true
       },
       {
@@ -173380,6 +173380,23 @@
         "official_votes": 2911,
         "station_votes": 2911,
         "matches": true
+      }
+    ],
+    "vote_corrections": [
+      {
+        "station_id": "0929",
+        "district": "中山區",
+        "before": {
+          "votes_4": 353,
+          "votes_5": 0
+        },
+        "after": {
+          "votes_4": 0,
+          "votes_5": 353
+        },
+        "archive_row": 941,
+        "source_file": "correction-0929.json",
+        "source_url": "https://web.cec.gov.tw/mect/article/66470"
       }
     ],
     "valid_vote_source": "reported_valid_votes",
@@ -173398,19 +173415,19 @@
           "votes_1": 192,
           "votes_2": 65,
           "votes_3": 61011,
-          "votes_4": 492,
-          "votes_5": 64649,
+          "votes_4": 139,
+          "votes_5": 65002,
           "votes_6": 234
         },
         "reference_votes": {
           "votes_1": 192,
           "votes_2": 65,
           "votes_3": 61011,
-          "votes_4": 492,
-          "votes_5": 64649,
+          "votes_4": 139,
+          "votes_5": 65002,
           "votes_6": 234
         },
-        "reference": "全國投開票所一覽表/計票/63000臺北市/縣表3-1-63000(臺北市)-115年臺北市縣市長選舉候選人在各投開票所得票數一覽表.xls row 927",
+        "reference": "zhongshan-results.html",
         "matches": true,
         "has_conflict": false
       },
@@ -173740,27 +173757,63 @@
     },
     {
       "file": "city-results.html",
-      "description": "中選會臺北市長全市開票總表快照，用於核對六位候選人的全市票數加總。",
+      "description": "中選會更正 0929 所後的臺北市長全市總表，用於核對六位候選人的全市票數。",
       "publisher": "中央選舉委員會",
       "page": "https://vote.cec.gov.tw/2026-local/zh-TW/indexP.html?cr=0",
       "url": "https://vote.cec.gov.tw/2026-local/zh-TW/TC/63000000000000000.html",
-      "version": "11/29 00:21（臺灣時間），1,790/1,790 所",
-      "checked_on": "2026-11-29",
-      "sha256": "98badcac892c5d1f582441296c8df939c8f54b24c2bb64a57be05595a2550ac8",
-      "downloaded_on": "2026-11-29"
+      "version": "12/03 16:54（臺灣時間），總所數 1,790 所",
+      "checked_on": "2026-12-03",
+      "sha256": "8c7c7e3ecd99aa77bd03c1fac9ba67ac5ee356d1240ddfaa3f9dc1b6b6b006c1",
+      "downloaded_on": "2026-12-03"
     },
     {
       "file": "cec-all.zip",
-      "description": "中選會全國開票 ZIP，其中的臺北市長試算表提供 1,790 所候選人票數、有效票及 12 區小計。",
+      "description": "中選會全國開票 ZIP，提供 1,790 所候選人票數、有效票及 12 區小計。12 月 3 日重新下載的 ZIP 仍是 0929 所更正前版本。",
       "role": "official_cec_bulk_results",
       "publisher": "中央選舉委員會",
       "page": "https://vote.cec.gov.tw/home/zh-TW/",
       "url": "https://vote.cec.gov.tw/home/assets/all.zip",
       "archive_member": "全國投開票所一覽表/計票/63000臺北市/縣表3-1-63000(臺北市)-115年臺北市縣市長選舉候選人在各投開票所得票數一覽表.xls",
       "version": "115 年臺北市長縣表 3-1，ZIP 內檔案時間 2026-11-28 22:22:50，1,790 所",
-      "checked_on": "2026-11-29",
+      "checked_on": "2026-12-03",
       "downloaded_on": "2026-11-29",
       "sha256": "29286e1b43c05b9e9108868ebc34e3b62097d76b38e32d99cde5b185b516ec3d"
+    },
+    {
+      "file": "correction-0929.json",
+      "description": "臺北市選委會第 0929 所票數更正新聞稿的原始 API 回應。before 與 after 分別記錄指定 ZIP 裡的原值及公告更正值，數字欄位依候選人號次。",
+      "role": "official_station_result_correction",
+      "publisher": "臺北市選舉委員會",
+      "page": "https://web.cec.gov.tw/mect/article/66470",
+      "url": "https://web.cec.gov.tw/api/mect/article/66470",
+      "version": "115.12.01 新聞稿",
+      "checked_on": "2026-12-03",
+      "downloaded_on": "2026-12-03",
+      "sha256": "db12a7495eee5af92a6a1e85548ba1c92ca625b30e0d63f2f72a4354d73340db",
+      "archive_sha256": "29286e1b43c05b9e9108868ebc34e3b62097d76b38e32d99cde5b185b516ec3d",
+      "station_id": "0929",
+      "district": "中山區",
+      "before": {
+        "votes_4": 353,
+        "votes_5": 0
+      },
+      "after": {
+        "votes_4": 0,
+        "votes_5": 353
+      }
+    },
+    {
+      "file": "zhongshan-results.html",
+      "description": "中選會更正 0929 所後的中山區票數小計，用於核對更正後的六位候選人區級加總。",
+      "role": "official_district_results",
+      "district": "中山區",
+      "publisher": "中央選舉委員會",
+      "page": "https://vote.cec.gov.tw/2026-local/zh-TW/indexP.html?cr=0",
+      "url": "https://vote.cec.gov.tw/2026-local/zh-TW/TC/63000000400000000.html",
+      "version": "12/03 16:54（臺灣時間），總所數 158 所",
+      "checked_on": "2026-12-03",
+      "downloaded_on": "2026-12-03",
+      "sha256": "6387b3fa3226ed83ae57c3fb17a262d4eb5896ae79c4311457dfa8b0d61a3929"
     }
   ]
 }

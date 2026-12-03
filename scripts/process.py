@@ -9,7 +9,7 @@ import geopandas as gpd
 import pandas as pd
 import shapely
 
-from results import city_results, station_results
+from results import read_summary, station_results
 from stations import KEY, coverage_index, load_stations, names, neighborhood_numbers
 
 
@@ -119,15 +119,38 @@ def read_sources(results_path):
     return sources, results_path
 
 
+def read_district_references(sources, stations, official):
+    counts = Counter(station["district"] for station in stations.values())
+    names = {number: candidate["name"] for number, candidate in official.items()}
+    references = {}
+    for source in sources:
+        if source.get("role") != "official_district_results":
+            continue
+        district = source["district"]
+        candidates, count = read_summary(RAW / source["file"], district)
+        if (district in references or count != counts[district]
+                or {number: candidate["name"] for number, candidate in candidates.items()} != names):
+            raise ValueError(f"Unexpected official district summary for {district}")
+        references[district] = {
+            "counts": {f"votes_{number}": candidate["votes"] for number, candidate in candidates.items()},
+            "reference": source["file"],
+        }
+    return references
+
+
 def generate(output, results_path):
     sources, results_path = read_sources(results_path)
     geo, geo_report = read_geography()
     stations, corrections = load_stations(RAW)
-    official, expected = city_results(RAW / "city-results.html")
+    official, expected = read_summary(RAW / "city-results.html")
     if len(stations) != expected:
         raise ValueError("Station directory and official reporting count differ")
     result_source = next((item for item in sources if results_path and item["file"] == results_path.name), None)
-    results, vote_report = station_results(results_path, stations, official, expected, result_source)
+    vote_corrections = [item for item in sources if item.get("role") == "official_station_result_correction"
+                        and result_source and item["archive_sha256"] == result_source["sha256"]]
+    district_references = read_district_references(sources, stations, official)
+    results, vote_report = station_results(results_path, stations, official, expected, result_source,
+                                           vote_corrections, district_references)
     vote_report["input_file"] = results_path.name if results_path else None
     expanded = geo[[*KEY, "neighborhood_id"]].assign(
         neighborhood=geo.neighborhood.str.split(",")).explode("neighborhood")

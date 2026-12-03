@@ -9,6 +9,7 @@ type Report = {
   mapping: { matched_neighborhoods: number }
   results: {
     candidate_totals: { name: string; official_votes: number }[]
+    vote_corrections?: { station_id: string; source_url: string }[]
   }
   official_city_valid_votes: number
 }
@@ -96,7 +97,7 @@ function leadMargin(margin: number | null) {
   return `${leader}領先 ${Math.abs(margin).toFixed(2)}`
 }
 
-function describe(area: Area, expanded: boolean) {
+function describe(area: Area, expanded: boolean, correctionUrl?: string) {
   const content = document.createDocumentFragment()
   if (area.status === 'no_residents') {
     content.append(node('p', area.status_reason ?? '選舉期間無住戶。'))
@@ -109,17 +110,6 @@ function describe(area: Area, expanded: boolean) {
   if (area.status === 'unmatched') content.append(node('p', '投開票所配對資料不足。'))
   if (area.status === 'split') content.append(node('p', '此圖形涉及多個投開票所。'))
   if (area.status === 'zero_valid') content.append(node('p', '本所有效票為 0，無法計算得票率。'))
-  if (area.station_id === '0929' && area.chiang_votes === 0) {
-    const note = node('p', '0929 所票數有疑義。中央社報導，有民眾出示現場計票照片，稱蔣萬安得 353 票。11 月 30 日查核時尚未見官方更正。')
-    if (expanded) {
-      const source = node('a', '中央社報導')
-      source.href = 'https://www.cna.com.tw/news/aloc/202611300090.aspx'
-      source.target = '_blank'
-      source.rel = 'noopener'
-      note.append(' ', source)
-    }
-    content.append(note)
-  }
   if (area.valid_votes !== null) {
     content.append(rows([
       ['沈伯洋', `${votes(area.shen_votes)} 票 · ${rate(area.shen_pct)}`],
@@ -128,6 +118,17 @@ function describe(area: Area, expanded: boolean) {
       ['差距（百分點）', leadMargin(area.margin_pp)],
     ]))
     content.append(node('p', '資料層級 · 投開票所'))
+    if (correctionUrl) {
+      const note = node('p', '本所票數已依臺北市選委會公告更正。')
+      if (expanded) {
+        const source = node('a', '票數更正公告')
+        source.href = correctionUrl
+        source.target = '_blank'
+        source.rel = 'noopener'
+        note.append(' ', source)
+      }
+      content.append(note)
+    }
   }
   if (expanded && area.alternate_indigenous_stations) {
     const ids = area.alternate_indigenous_stations.replaceAll('|', '、')
@@ -158,9 +159,9 @@ function showCity(report: Report) {
     node('p', '指向地圖或點選範圍以查看投開票所。'))
 }
 
-function showNeighborhood(area: Area) {
+function showNeighborhood(area: Area, correctionUrl?: string) {
   detailTitle.textContent = titleOf(area)
-  detailBody.replaceChildren(describe(area, true))
+  detailBody.replaceChildren(describe(area, true, correctionUrl))
 }
 
 function updateNeighborhoodLink(reference: string | null) {
@@ -219,6 +220,10 @@ async function initialize() {
   const max = report.data_status === 'verified' ? limit : 100
   get('legend-left').textContent = nf.format(max)
   get('legend-right').textContent = nf.format(max)
+  const voteCorrections = new Map<string, string>(report.results.vote_corrections?.map(
+    ({ station_id, source_url }) => [station_id, source_url],
+  ))
+  const correctionFor = (area: Area) => voteCorrections.get(area.station_id ?? '')
 
   let map: ElectionMap
   try {
@@ -227,14 +232,14 @@ async function initialize() {
         tooltip.hidden = true
         return
       }
-      tooltip.replaceChildren(node('strong', titleOf(place.area)), describe(place.area, false))
+      tooltip.replaceChildren(node('strong', titleOf(place.area)), describe(place.area, false, correctionFor(place.area)))
       tooltip.hidden = false
       const maxX = viewport.clientWidth - tooltip.offsetWidth - 8
       const maxY = viewport.clientHeight - tooltip.offsetHeight - 8
       tooltip.style.left = `${Math.max(8, Math.min(place.x + 14, maxX))}px`
       tooltip.style.top = `${Math.max(8, Math.min(place.y + 14, maxY))}px`
     }, area => {
-      showNeighborhood(area)
+      showNeighborhood(area, correctionFor(area))
       updateNeighborhoodLink(titleOf(area, ''))
     })
   } catch (error) {
@@ -309,7 +314,7 @@ async function initialize() {
   map.setDistrictBoundaries(districts)
   map.setAreas(neighborhoods, max)
   map.fit(linkedArea?.geometry)
-  if (linkedArea) showNeighborhood(linkedArea.properties)
+  if (linkedArea) showNeighborhood(linkedArea.properties, correctionFor(linkedArea.properties))
   notice.hidden = true
   viewToggle.hidden = false
   get('reset').addEventListener('click', () => map.fit())
